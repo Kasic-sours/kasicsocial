@@ -1,0 +1,28 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Verify — SocialSite</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body class="dark">
+  <main class="card">
+    <h1>Подтвердить почту</h1>
+    <form action="/verify" method="post">
+      <label>Email</label>
+      <input type="email" name="email" required value="">
+      <label>Код (6 цифр)</label>
+      <input type="text" name="code" required pattern="\d{6}">
+      <button type="submit">Подтвердить</button>
+    </form>
+    <p class="hint">Проверь папку «Спам», если письмо не пришло.</p>
+  </main>
+  <script>
+    // prefill email from query param
+    const params = new URLSearchParams(location.search);
+    const email = params.get('email');
+    if(email) document.querySelector('input[name=email]').value = email;
+  </script>
+</body>
+</html>
+

@@ -1,0 +1,22 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Register — SocialSite</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body class="dark">
+  <main class="card">
+    <h1>Регистрация аккаунта</h1>
+    <form action="/register" method="post" id="registerForm">
+      <label>Email</label>
+      <input type="email" name="email" required>
+      <label>Пароль</label>
+      <input type="password" name="password" required minlength="6">
+      <button type="submit">Зарегистрироваться</button>
+    </form>
+    <p class="hint">Уже есть аккаунт? <a href="/login">Войти</a></p>
+    <p class="hint">После регистрации на почту придёт 6-значный код подтверждения.</p>
+  </main>
+</body>
+</html>

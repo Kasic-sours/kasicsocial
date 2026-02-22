@@ -1,0 +1,136 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Профиль</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <style>
+    body { background:#1e1e1e; color:#eee; font-family:sans-serif; display:flex; justify-content:center; align-items:center; height:100vh; }
+    .card { background:#2b2b2b; padding:20px; border-radius:15px; width:320px; text-align:center; box-shadow:0 0 10px #000; }
+    img { width:100px; height:100px; border-radius:50%; object-fit:cover; }
+    input, textarea { width:100%; margin:8px 0; padding:8px; border:none; border-radius:8px; }
+    button { padding:10px 20px; background:#444; border:none; color:#fff; border-radius:8px; cursor:pointer; }
+    button:hover { background:#666; }
+    hr { border: none; border-top: 1px solid #444; margin: 15px 0; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    
+    <h3>Поиск друга</h3>
+    <input type="text" id="searchInput" placeholder="Введите ник или email">
+    <button id="searchBtn">Найти</button>
+    <ul id="searchResults" style="list-style:none; padding:0; margin-top:10px;"></ul>
+
+    <img id="avatar" src="/img/default-avatar.png" alt="avatar">
+    <h2 id="username">Загрузка...</h2>
+    <p id="email"></p>
+    <p id="status"></p>
+
+    <hr>
+    <h3>Редактировать</h3>
+    <form id="editForm" enctype="multipart/form-data">
+      <input type="text" id="newUsername" placeholder="Никнейм">
+      <textarea id="newStatus" placeholder="О себе..."></textarea>
+
+      <div>
+        <label>Изменить аватар:</label><br>
+        <input type="file" id="avatarFile" accept="image/*">
+      </div>
+
+      <button type="submit">Сохранить</button>
+    </form>
+
+    <p><a href="/logout" style="color:#ccc;">Выйти</a></p>
+    <hr>
+    
+  </div>
+
+  <script>
+    // Загружаем текущие данные
+    fetch('/whoami')
+      .then(r => r.json())
+      .then(data => {
+        document.getElementById('email').textContent = data.email;
+        document.getElementById('username').textContent = data.username || 'Без ника';
+        document.getElementById('status').textContent = data.status || '—';
+        document.getElementById('avatar').src = data.avatar || '/img/default-avatar.png';
+        document.getElementById('newUsername').value = data.username || '';
+        document.getElementById('newStatus').value = data.status || '';
+      });
+
+    // Отправка формы
+    document.getElementById('editForm').addEventListener('submit', async e => {
+      e.preventDefault();
+
+      const username = document.getElementById('newUsername').value;
+      const status = document.getElementById('newStatus').value;
+      const avatarFile = document.getElementById('avatarFile').files[0];
+
+      // Сначала обновляем текстовые поля
+      await fetch('/update-profile', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({ username, status })
+      });
+
+      // Если есть файл — загружаем отдельно
+      if (avatarFile) {
+        const formData = new FormData();
+        formData.append('avatar', avatarFile);
+        await fetch('/upload-avatar', { method: 'POST', body: formData });
+      }
+
+      alert('Профиль обновлён!');
+      location.reload();
+    });
+
+    // --- Поиск друга ---
+document.getElementById('searchBtn').addEventListener('click', async () => {
+  const query = document.getElementById('searchInput').value.trim();
+  if (!query) return alert('Введите ник или email');
+
+  const res = await fetch('/search-friend?q=' + encodeURIComponent(query));
+  const users = await res.json();
+
+  const list = document.getElementById('searchResults');
+  list.innerHTML = '';
+
+  if (users.length === 0) {
+    list.innerHTML = '<li>Ничего не найдено</li>';
+    return;
+  }
+
+  users.forEach(u => {
+    const li = document.createElement('li');
+    li.innerHTML = `
+      <div style="margin:8px 0; background:#333; padding:10px; border-radius:10px;">
+        <strong>${u.username || 'Без ника'}</strong><br>
+        <small>${u.email}</small><br>
+        <button data-id="${u.id}" class="add-friend-btn">Добавить</button>
+      </div>
+    `;
+    list.appendChild(li);
+  });
+
+  // обработка нажатий "Добавить"
+  document.querySelectorAll('.add-friend-btn').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const friendId = btn.getAttribute('data-id');
+      const addRes = await fetch('/add-friend', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({ friendId })
+      });
+      if (addRes.ok) {
+        alert('Заявка отправлена!');
+      } else {
+        alert('Ошибка при добавлении друга');
+      }
+    });
+  });
+});
+
+  </script>
+</body>
+</html>

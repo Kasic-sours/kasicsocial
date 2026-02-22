@@ -1,0 +1,124 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Друзья — SocialSite</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <style>
+    .wrap { max-width:900px; margin:20px auto; display:flex; gap:20px; }
+    .col { background:#131416; padding:16px; border-radius:12px; color:#e6eef8; }
+    .col { flex:1; }
+    .user { display:flex; gap:12px; align-items:center; margin-bottom:10px; }
+    img.avatar{ width:48px;height:48px;border-radius:8px; object-fit:cover; }
+    button { padding:6px 10px; border-radius:8px; border:none; cursor:pointer; }
+  </style>
+</head>
+<body class="dark">
+  <div style="padding:20px;">
+    <a href="/profile">← Профиль</a>
+    <h1>Друзья</h1>
+    <div class="wrap">
+      <div class="col">
+        <h3>Найти пользователя</h3>
+        <input id="search" placeholder="email или ник" style="width:100%;padding:8px;border-radius:8px;">
+        <div id="results"></div>
+      </div>
+
+      <div class="col">
+        <h3>Входящие заявки</h3>
+        <div id="requests"></div>
+      </div>
+
+      <div class="col">
+        <h3>Твои друзья</h3>
+        <div id="friendsList"></div>
+      </div>
+    </div>
+  </div>
+
+<script>
+async function search(q){
+  if(!q) { document.getElementById('results').innerHTML=''; return; }
+  const res = await fetch('/users?q='+encodeURIComponent(q));
+  const list = await res.json();
+  const el = document.getElementById('results');
+  el.innerHTML = '';
+  list.forEach(u=>{
+    const div = document.createElement('div');
+    div.className='user';
+    div.innerHTML = `<img class="avatar" src="${u.avatar||'/img/default-avatar.png'}">
+      <div style="flex:1"><strong>${u.username||u.email}</strong><br><small>${u.email}</small></div>
+      <div><button data-id="${u.id}">Добавить</button></div>`;
+    el.appendChild(div);
+    div.querySelector('button').onclick = async ()=> {
+      const r = await fetch('/friend-request', {
+        method:'POST',
+        headers:{'Content-Type':'application/x-www-form-urlencoded'},
+        body: 'recipient=' + encodeURIComponent(u.id)
+      });
+      if(r.ok) { alert('Заявка отправлена'); loadRequests(); loadFriends(); } else { alert(await r.text()); }
+    };
+  });
+}
+
+document.getElementById('search').addEventListener('input', e=> {
+  search(e.target.value);
+});
+
+async function loadRequests(){
+  const res = await fetch('/friend-requests');
+  const list = await res.json();
+  const el = document.getElementById('requests');
+  el.innerHTML = '';
+  if(!list.length) el.innerHTML = '<em>Нет входящих заявок</em>';
+  list.forEach(r=>{
+    const d = document.createElement('div');
+    d.className='user';
+    d.innerHTML = `<img class="avatar" src="${r.avatar||'/img/default-avatar.png'}">
+      <div style="flex:1"><strong>${r.username||r.email}</strong><br><small>${r.email}</small></div>
+      <div>
+        <button data-id="${r.id}" data-action="accept">Принять</button>
+        <button data-id="${r.id}" data-action="reject">Отклонить</button>
+      </div>`;
+    el.appendChild(d);
+    d.querySelector('[data-action="accept"]').onclick = async ()=> {
+      const rr = await fetch('/friend-respond', {
+        method:'POST',
+        headers:{'Content-Type':'application/x-www-form-urlencoded'},
+        body: 'requestId=' + encodeURIComponent(r.id) + '&action=accept'
+      });
+      if(rr.ok) { loadRequests(); loadFriends(); } else alert(await rr.text());
+    };
+    d.querySelector('[data-action="reject"]').onclick = async ()=> {
+      const rr = await fetch('/friend-respond', {
+        method:'POST',
+        headers:{'Content-Type':'application/x-www-form-urlencoded'},
+        body: 'requestId=' + encodeURIComponent(r.id) + '&action=reject'
+      });
+      if(rr.ok) { loadRequests(); } else alert(await rr.text());
+    };
+  });
+}
+
+async function loadFriends(){
+  const res = await fetch('/friends');
+  const list = await res.json();
+  const el = document.getElementById('friendsList');
+  el.innerHTML = '';
+  if(!list.length) el.innerHTML = '<em>У тебя пока нет друзей</em>';
+  list.forEach(u=>{
+    const div = document.createElement('div');
+    div.className='user';
+    div.innerHTML = `<img class="avatar" src="${u.avatar||'/img/default-avatar.png'}">
+      <div style="flex:1"><strong>${u.username||u.email}</strong><br><small>${u.email}</small></div>
+      <div><button onclick="location.href='/profile?u='+${u.id}">Открыть</button></div>`;
+    el.appendChild(div);
+  });
+}
+
+// начальная загрузка
+loadRequests();
+loadFriends();
+</script>
+</body>
+</html>
